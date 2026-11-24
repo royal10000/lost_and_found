@@ -11,6 +11,10 @@ $errors = [];
 $email = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!Session::validCsrf($_POST['csrf_token'] ?? null)) {
+        http_response_code(403);
+        exit('Your session expired. Refresh the page and try again.');
+    }
     $email = trim($_POST['email'] ?? '');
     $password = $_POST['password'] ?? '';
 
@@ -24,7 +28,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$errors) {
         try {
             (new User())->logIn($email, $password);
-            header('Location: index.php');
+            header('Location: ' . (Session::isAdmin() ? '../admin/index.php' : 'index.php'));
             exit;
         } catch (Throwable $e) {
             $errors['general'] = $e->getMessage() === 'Invalid email or password.'
@@ -50,6 +54,7 @@ require_once __DIR__ . "/../layouts/header.php";
         <?php endif; ?>
 
         <form class="space-y-5" method="POST" action="">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
             <div>
                 <label for="email" class="text-sm font-medium">Email</label>
                 <input id="email" name="email" type="email" required autocomplete="email"

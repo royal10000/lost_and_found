@@ -1,10 +1,14 @@
 
 <?php
 
+if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 require_once __DIR__ . '/../class/crud.php';
 require_once __DIR__ . '/../configs/Database.php';
 
 $db = new CRUD();
+// Connection-local temporary tables cannot modify application records.
+$db->query('CREATE TEMPORARY TABLE crud_test_users (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(100), email VARCHAR(255))');
+$db->query('CREATE TEMPORARY TABLE crud_test_items (id INT AUTO_INCREMENT PRIMARY KEY, user_id INT, title VARCHAR(255), status VARCHAR(20))');
 
 $passed = 0;
 $failed = 0;
@@ -84,7 +88,7 @@ try {
 
     $updated = $db->update(
         'crud_test_users',
-        49,
+        $userId,
         [
             'name' => 'Michael'
         ]
@@ -181,7 +185,7 @@ try {
     );
 
 } catch (Throwable $e) {
-
+    $failed++;
     echo "<p>ERROR: " .
         htmlspecialchars($e->getMessage()) .
         "</p>";
@@ -215,4 +219,4 @@ echo "Passed: $passed <br>";
 echo "Failed: $failed <br>";
 echo "Total: " . ($passed + $failed);
 
-?>
+exit($failed > 0 ? 1 : 0);

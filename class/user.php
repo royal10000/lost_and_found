@@ -32,14 +32,14 @@ class User extends CRUD
     public function logIn($email, $password)
     {
         $user = $this->query(
-            "SELECT id, username, email, password, profile_image FROM users WHERE email = ? LIMIT 1",
+            "SELECT id, username, email, password, profile_image, isAdmin, isActive FROM users WHERE email = ? LIMIT 1",
             [$email],
             true
         );
         if (!$user) {
             throw new Exception("Invalid email or password.");
         }
-        if (!password_verify($password, $user['password'])) {
+        if (!password_verify($password, $user['password']) || !(bool) $user['isActive']) {
             throw new Exception("Invalid email or password.");
         }
 
@@ -80,6 +80,9 @@ class User extends CRUD
             throw new Exception('The image must be 5 MB or smaller.');
         }
 
+        if (!is_uploaded_file($file['tmp_name']) || !@getimagesize($file['tmp_name'])) {
+            throw new Exception('Invalid image upload.');
+        }
         $mimeType = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
         $extensions = [
             'image/jpeg' => 'jpg',

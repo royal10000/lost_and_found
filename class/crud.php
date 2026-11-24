@@ -18,6 +18,9 @@ class CRUD extends Database
 
         $stmt->execute($params);
 
+        if ($stmt->columnCount() === 0) {
+            return [];
+        }
         return $single ? $stmt->fetch() : $stmt->fetchAll();
     }
 

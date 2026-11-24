@@ -27,6 +27,9 @@ $avatarSrc = $avatarFilename !== "" && is_file($avatarPath)
 
 <body class="bg-gray-100 text-gray-900 overflow-x-hidden">
     <!-- ================= NAVBAR ================= -->
+    <?php if (Session::isAdmin()): ?>
+        <div class="bg-gray-900 px-4 py-2 text-right text-white"><a href="../admin/index.php" class="font-semibold underline">Admin dashboard</a></div>
+    <?php endif; ?>
     <header class="bg-white shadow-sm sticky top-0 z-50">
         <div class="max-w-7xl mx-auto px-4 sm:px-6">
             <div class="flex items-center justify-between h-20">

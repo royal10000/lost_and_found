@@ -6,6 +6,7 @@ require_once __DIR__ . '/../configs/configs.php';
 class ImageService
 {
     private CRUD $crud;
+    private ?string $createdFile = null;
 
     public function __construct(CRUD $crud)
     {
@@ -19,24 +20,6 @@ class ImageService
         // Hash the actual file contents
         $hash = hash_file('sha256', $file['tmp_name']);
 
-        // Check if the exact same image already exists
-        $existingImage = $this->crud->query(
-            "SELECT id, filename
-             FROM images
-             WHERE sha256 = ?",
-            [$hash],
-            true
-        );
-
-        // Image already exists
-        if ($existingImage) {
-            $this->crud->query(
-                "UPDATE images SET image_count = image_count + 1 WHERE id = ?",
-                [(int) $existingImage['id']]
-            );
-            return (int) $existingImage['id'];
-        }
-
         // Create upload directory
         if (!is_dir(IMAGE_UPLOAD_DIR) && !mkdir(IMAGE_UPLOAD_DIR, 0755, true) && !is_dir(IMAGE_UPLOAD_DIR)) {
             throw new Exception("Could not create the image upload directory.");
@@ -46,7 +29,7 @@ class ImageService
         $extension = $this->getExtension($file['tmp_name']);
 
         // Use hash as filename
-        $filename = $hash . '.' . $extension;
+        $filename = $hash . '_' . bin2hex(random_bytes(8)) . '.' . $extension;
 
         $destination = IMAGE_UPLOAD_DIR . $filename;
 
@@ -58,14 +41,28 @@ class ImageService
             throw new Exception("Could not save image.");
         }
 
-        // Save image information in database
-        $this->crud->insert('images', [
-            'filename' => $filename,
-            'sha256'   => $hash,
-            'image_count' => 1,
-        ]);
+        $this->createdFile = $destination;
+        // The unique hash serializes concurrent uploads of identical content.
+        $this->crud->query(
+            'INSERT INTO images (filename, sha256, image_count) VALUES (?, ?, 1)
+             ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id), image_count = image_count + 1',
+            [$filename, $hash]
+        );
+        $id = (int) $this->crud->lastInsertId();
+        $image = $this->crud->query('SELECT filename FROM images WHERE id = ?', [$id], true);
+        if ($image['filename'] !== $filename) {
+            $this->discardCreatedFile();
+        }
+        return $id;
+    }
 
-        return (int) $this->crud->lastInsertId();
+    // Called on rollback; only this upload's unique physical file can be removed.
+    public function discardCreatedFile(): void
+    {
+        if ($this->createdFile !== null && is_file($this->createdFile)) {
+            unlink($this->createdFile);
+        }
+        $this->createdFile = null;
     }
 
     private function validate(array $file): void
@@ -77,7 +74,11 @@ class ImageService
             throw new Exception("Image upload failed.");
         }
 
-        if ($file['size'] > IMAGE_MAX_SIZE) {
+        if (empty($file['tmp_name']) || !is_uploaded_file($file['tmp_name']) || !@getimagesize($file['tmp_name'])) {
+            throw new Exception('Invalid image upload.');
+        }
+
+        if (filesize($file['tmp_name']) > IMAGE_MAX_SIZE) {
             throw new Exception(
                 "Image size must be less than 5 MB."
             );

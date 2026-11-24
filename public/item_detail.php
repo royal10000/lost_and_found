@@ -31,6 +31,14 @@ require_once __DIR__ . '/../layouts/header.php';
                     <div><dt class="text-xs font-bold uppercase tracking-wider text-gray-400">Date</dt><dd class="mt-1 text-gray-800"><?= htmlspecialchars($item['lost_found_date'], ENT_QUOTES, 'UTF-8') ?></dd></div>
                     <div><dt class="text-xs font-bold uppercase tracking-wider text-gray-400">Description</dt><dd class="mt-1 whitespace-pre-line leading-relaxed text-gray-800"><?= htmlspecialchars($item['description'], ENT_QUOTES, 'UTF-8') ?></dd></div>
                 </dl>
+                <div class="mt-6">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-gray-400">Contact the reporter</h2>
+                    <?php if (preg_match('/^[0-9]{10,15}$/', (string) $item['contact'])): ?>
+                        <a class="mt-2 inline-block font-semibold underline" href="tel:<?= htmlspecialchars($item['contact'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($item['contact'], ENT_QUOTES, 'UTF-8') ?></a>
+                    <?php else: ?>
+                        <p class="mt-2 text-gray-700"><?= htmlspecialchars($item['contact'] ?: 'Contact information unavailable.', ENT_QUOTES, 'UTF-8') ?></p>
+                    <?php endif; ?>
+                </div>
                 <a href="items.php" class="mt-9 inline-flex rounded-xl bg-black px-5 py-3 font-semibold text-white hover:bg-gray-800">Browse more reports</a>
             </div>
         </article>

@@ -15,13 +15,17 @@ $username = '';
 $email = '';
 $term = false;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!Session::validCsrf($_POST['csrf_token'] ?? null)) {
+        http_response_code(403);
+        exit('Your session expired. Refresh the page and try again.');
+    }
     $username = trim($_POST['username'] ?? '');
     $email = trim($_POST['email'] ?? '');
     $password = $_POST['password'] ?? '';
     $confirmPassword = $_POST['cPassword'] ?? '';
     $term = isset($_POST['term']);
-    if (!preg_match('/^[A-Za-z0-9_]{3,30}$/', $username)) $errors['username'] = 'Use 3–30 letters, numbers, or underscores.';
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors['   email'] = 'Enter a valid email address.';
+    if (!preg_match('/^[A-Za-z0-9_]{3,30}$/', $username)) $errors['username'] = 'Use 3Ã¢â‚¬â€œ30 letters, numbers, or underscores.';
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 100) $errors['email'] = 'Enter a valid email address.';
     if (strlen($password) < 8 || !preg_match('/[A-Za-z]/', $password) || !preg_match('/[0-9]/', $password)) $errors['password'] = 'Use at least 8 characters, including a letter and a number.';
     if ($confirmPassword !== $password) $errors['cPassword'] = 'Passwords do not match.';
     if (!$term) $errors['term'] = 'Please agree to the terms and conditions.';
@@ -62,6 +66,7 @@ require_once __DIR__ . "/../layouts/header.php";
         <?php endif; ?>
 
         <form class="space-y-5" method="post" action="">
+            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
 
             <!-- Username -->
             <div>
@@ -89,7 +94,9 @@ require_once __DIR__ . "/../layouts/header.php";
                 </label>
 
                 <input
-                    name="email"`r`n                    type="email"`r`n                    value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>"
+                    name="email"
+                    type="email"
+                    value="<?= htmlspecialchars($email, ENT_QUOTES, 'UTF-8') ?>"
                     class="w-full mt-2 p-4 rounded-xl border focus:ring-2 focus:ring-black outline-none" />
 
                 <?php if (isset($errors['email'])): ?>

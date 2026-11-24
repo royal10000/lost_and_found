@@ -14,6 +14,10 @@ $dateBounds = $report->getDateBounds();
 $categories = $report->getCategories();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!Session::validCsrf($_POST['csrf_token'] ?? null)) {
+        http_response_code(403);
+        exit('Your session expired. Refresh the page and try again.');
+    }
     $errors = $report->createReport($_POST, $_FILES['image'] ?? [], (int) ($_SESSION['user']['user_id'] ?? 0));
     if (!$errors) {
         header('Location: report.php?report=submitted');
@@ -68,6 +72,7 @@ require_once __DIR__ . "/../layouts/header.php";
                 method="POST"
                 enctype="multipart/form-data"
                 class="space-y-6">
+                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
 
                 <!-- Report Type -->
                 <div>

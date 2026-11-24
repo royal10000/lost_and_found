@@ -1,4 +1,4 @@
-<?php require_once "layouts/header.php"; ?>
+<?php require_once __DIR__ . "/layouts/header.php"; ?>
 
 <section class="py-20 bg-gray-50 min-h-screen">
     <div class="max-w-3xl mx-auto px-4 sm:px-6 text-center">
@@ -27,4 +27,4 @@
     </div>
 </section>
 
-<?php require_once "layouts/footer.php"; ?>
+<?php require_once __DIR__ . "/layouts/footer.php"; ?>

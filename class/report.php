@@ -45,7 +45,7 @@ class Report extends CRUD
         $items = $this->query(
             'SELECT reports.*, category.categoryName, images.filename AS image
              FROM reports
-             LEFT JOIN CATEGORY AS category ON reports.category_id = category.id
+             LEFT JOIN category AS category ON reports.category_id = category.id
              LEFT JOIN images ON reports.image_id = images.id
              WHERE ' . $where . '
              ORDER BY reports.created_at DESC
@@ -77,7 +77,7 @@ class Report extends CRUD
         $items = $this->query(
             'SELECT reports.*, category.categoryName, images.filename AS image
              FROM reports
-             LEFT JOIN CATEGORY AS category ON reports.category_id = category.id
+             LEFT JOIN category AS category ON reports.category_id = category.id
              LEFT JOIN images ON reports.image_id = images.id
              WHERE reports.user_id = ?
              ORDER BY reports.created_at DESC
@@ -98,7 +98,7 @@ class Report extends CRUD
         return $this->query(
             'SELECT reports.*, category.categoryName, images.filename AS image
              FROM reports
-             LEFT JOIN CATEGORY AS category ON reports.category_id = category.id
+             LEFT JOIN category AS category ON reports.category_id = category.id
              LEFT JOIN images ON reports.image_id = images.id
              WHERE reports.id = ? AND reports.user_id = ?
              LIMIT 1',
@@ -112,7 +112,7 @@ class Report extends CRUD
         return $this->query(
             "SELECT reports.*, category.categoryName, images.filename AS image
              FROM reports
-             LEFT JOIN CATEGORY AS category ON reports.category_id = category.id
+             LEFT JOIN category AS category ON reports.category_id = category.id
              LEFT JOIN images ON reports.image_id = images.id
              WHERE reports.id = ? AND reports.status = 'approved'
              LIMIT 1",
@@ -183,7 +183,7 @@ class Report extends CRUD
 
     public function getCategories(): array
     {
-        return $this->query("SELECT * FROM CATEGORY ORDER BY categoryName ASC");
+        return $this->query("SELECT * FROM category ORDER BY categoryName ASC");
     }
 
     public function getDateBounds(): array
@@ -211,21 +211,21 @@ class Report extends CRUD
         if (!in_array($reportType, ['lost', 'found'], true)) {
             $errors['report_type'] = 'Please select Lost Item or Found Item.';
         }
-        if (mb_strlen($title) < 3) {
-            $errors['title'] = 'Title must be at least 3 characters.';
+        if (mb_strlen($title) < 3 || mb_strlen($title) > 150) {
+            $errors['title'] = 'Title must contain 3 to 150 characters.';
         }
         if (
             $categoryId === '' ||
             !ctype_digit($categoryId) ||
-            !$this->query('SELECT id FROM CATEGORY WHERE id = ?', [$categoryId], true)
+            !$this->query('SELECT id FROM category WHERE id = ?', [$categoryId], true)
         ) {
             $errors['category'] = 'Please select a valid category.';
         }
-        if (mb_strlen($description) < 10) {
+        if (mb_strlen($description) < 10 || strlen($description) > 65535) {
             $errors['description'] = 'Description must be at least 10 characters.';
         }
-        if ($location === '') {
-            $errors['location'] = 'Please enter a location.';
+        if ($location === '' || mb_strlen($location) > 255) {
+            $errors['location'] = 'Enter a location of up to 255 characters.';
         }
         if (!$this->isValidReportDate($reportDate)) {
             $errors['date'] = 'Choose a valid date from the last two months through today.';
@@ -241,11 +241,12 @@ class Report extends CRUD
             return $errors;
         }
 
+        $imageService = new ImageService($this);
         $this->conn->beginTransaction();
         try {
             $imageId = null;
             if (($imageFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
-                $imageId = (new ImageService($this))->upload($imageFile);
+                $imageId = $imageService->upload($imageFile);
             }
 
             $this->insert('reports', [
@@ -265,6 +266,8 @@ class Report extends CRUD
             if ($this->conn->inTransaction()) {
                 $this->conn->rollBack();
             }
+            $imageService->discardCreatedFile();
+            error_log('Report creation failed: ' . $exception->getMessage());
             return ['general' => 'Unable to submit your report. Please check the image and try again.'];
         }
 
