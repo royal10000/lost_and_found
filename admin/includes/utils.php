@@ -14,7 +14,7 @@ class Utils
     public function paginate(string $table, int $page = 1, int $limit = 5, string $where = "")
     {
         $page = max(1, (int)$page);
-        $limit = (int)$limit;
+        $limit = max(1, min(100, $limit));
         $offset = ($page - 1) * $limit;
 
         $countSql = "SELECT COUNT(*) as total FROM $table";
@@ -26,7 +26,9 @@ class Utils
         $totalStmt = $this->conn->query($countSql);
         $total = $totalStmt->fetch()['total'];
 
-        $totalPages = ceil($total / $limit);
+        $totalPages = max(1, (int) ceil($total / $limit));
+        $page = min($page, $totalPages);
+        $offset = ($page - 1) * $limit;
 
         return [
             'limit' => $limit,

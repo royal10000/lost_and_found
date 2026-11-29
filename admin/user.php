@@ -1,16 +1,17 @@
 <?php
-require_once "class/User.php";
-require_once "includes/header.php";
+require_once __DIR__ . "/class/user.php";
 
-$users = new User();
+$users = new AdminUser();
 
 
 if ($_SERVER['REQUEST_METHOD'] === "POST" && isset($_POST['toggle'])) {
 
-    $id = $_POST['id'];
-    $column = $_POST['column'];
-    $value = $_POST['value'];
-    $users->updateUserStatus($id, $column, $value);
+    $id = (int) ($_POST['id'] ?? 0);
+    $column = (string) ($_POST['column'] ?? '');
+    $value = $_POST['value'] ?? '';
+    $success = in_array($value, ['0', '1'], true) && $users->updateUserStatus($id, $column, $value === '1');
+    header('Content-Type: application/json');
+    echo json_encode(['success' => $success]);
     exit();
 }
 
@@ -18,7 +19,9 @@ $limit = 10;
 $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
 
 $userList = $users->getUsers(limit: $limit, page: $page);
+$page = $userList['pagination']['currentPage'];
 $startNumber = ($page - 1) * $limit;
+require_once __DIR__ . '/includes/header.php';
 
 ?>
 
@@ -130,7 +133,7 @@ $startNumber = ($page - 1) * $limit;
 
             </table>
 
-            <?php if ($userList['pagination']['totalPages'] >2): ?>
+            <?php if ($userList['pagination']['totalPages'] > 1): ?>
                 <div class="flex items-center justify-center gap-2 my-6">
 
                     <!-- Previous -->
@@ -175,24 +178,22 @@ $startNumber = ($page - 1) * $limit;
 
 </div>
 
-<?php require_once "includes/footer.php"; ?>
+<?php require_once __DIR__ . "/includes/footer.php"; ?>
 
 <script>
-    function toggleUserStatus(el) {
-        const id = el.dataset.id;
-        const column = el.dataset.column;
-        const value = el.checked ? 1 : 0;
-
-        fetch("", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/x-www-form-urlencoded"
-                },
-                body: `toggle=1&id=${id}&column=${column}&value=${value}`
-            })
-            .then(res => res.text())
-            .then(data => {
-                console.log(data);
-            });
-    }
+async function toggleUserStatus(el) {
+    el.disabled = true;
+    try {
+        const response = await fetch('user.php', {
+            method: 'POST',
+            body: new URLSearchParams({toggle: '1', id: el.dataset.id,
+                column: el.dataset.column, value: el.checked ? '1' : '0',
+                csrf_token: document.querySelector('meta[name="csrf-token"]').content})
+        });
+        if (!response.ok || !(await response.json()).success) throw new Error('Update failed');
+    } catch (error) {
+        el.checked = !el.checked;
+        alert('Could not update the user. Refresh the page and try again.');
+    } finally { el.disabled = false; }
+}
 </script>

@@ -1,7 +1,7 @@
 <?php
-require_once "class/reports.php";
+require_once __DIR__ . "/class/reports.php";
 
-$reports = new Report();
+$reports = new AdminReport();
 $id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['changeReportStatus'])) {
@@ -14,7 +14,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['changeReportStatus'])
 $report = $reports->findReport($id);
 
 if (!$report) {
-    require_once "includes/header.php";
+    require_once __DIR__ . "/includes/header.php";
     ?>
     <div class="flex-1 p-8">
         <div class="bg-white rounded-xl shadow p-8">
@@ -24,16 +24,17 @@ if (!$report) {
         </div>
     </div>
     <?php
-    require_once "includes/footer.php";
+    require_once __DIR__ . "/includes/footer.php";
     exit();
 }
 
 $image = trim((string) $report['image']);
-$imageSrc = $image !== '' && is_file(__DIR__ . '/../uploads/' . basename($image))
-    ? '../uploads/' . rawurlencode(basename($image))
-    : '../assets/img/no-image.svg';
+$statusLabel = $report['status'] === 'claim' ? 'claimed' : $report['status'];
+$imageSrc = $image !== '' && is_file(__DIR__ . '/../public/uploads/images/' . basename($image))
+    ? '../public/uploads/images/' . rawurlencode(basename($image))
+    : '../public/assets/img/no-image.svg';
 
-require_once "includes/header.php";
+require_once __DIR__ . "/includes/header.php";
 ?>
 
 <div class="flex-1 p-8 bg-gray-100 min-h-screen">
@@ -58,7 +59,7 @@ require_once "includes/header.php";
                         <?= htmlspecialchars(ucfirst($report['report_type'])) ?>
                     </span>
                     <span class="px-3 py-1 rounded-full text-sm bg-yellow-100 text-yellow-700">
-                        <?= htmlspecialchars(ucfirst($report['status'])) ?>
+                        <?= htmlspecialchars(ucfirst($statusLabel)) ?>
                     </span>
                 </div>
 
@@ -106,6 +107,7 @@ require_once "includes/header.php";
                 <?php if ($report['status'] === 'pending'): ?>
                     <div class="grid gap-3">
                         <form method="POST">
+<input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                             <input type="hidden" name="id" value="<?= (int) $report['id'] ?>">
                             <input type="hidden" name="changeReportStatus" value="1">
                             <input type="hidden" name="status" value="approved">
@@ -113,6 +115,7 @@ require_once "includes/header.php";
                                 class="w-full px-5 py-3 rounded-lg bg-green-600 text-white hover:bg-green-700">Approve</button>
                         </form>
                         <form method="POST">
+<input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                             <input type="hidden" name="id" value="<?= (int) $report['id'] ?>">
                             <input type="hidden" name="changeReportStatus" value="1">
                             <input type="hidden" name="status" value="rejected">
@@ -122,13 +125,14 @@ require_once "includes/header.php";
                     </div>
                 <?php elseif ($report['status'] === 'approved'): ?>
                     <form method="POST">
+<input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                         <input type="hidden" name="id" value="<?= (int) $report['id'] ?>">
                         <input type="hidden" name="changeReportStatus" value="1">
                         <input type="hidden" name="status" value="claimed">
                         <button class="w-full px-5 py-3 rounded-lg bg-blue-600 text-white hover:bg-blue-700">Mark as
                             Claimed</button>
                     </form>
-                <?php elseif ($report['status'] === 'claimed'): ?>
+                <?php elseif (in_array($report['status'], ['claimed', 'claim'], true)): ?>
                     <span class="px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-xs font-semibold">
                         Claimed
                     </span>
@@ -143,4 +147,4 @@ require_once "includes/header.php";
     </div>
 </div>
 
-<?php require_once "includes/footer.php"; ?>
+<?php require_once __DIR__ . "/includes/footer.php"; ?>

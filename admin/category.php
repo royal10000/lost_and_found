@@ -1,7 +1,7 @@
 <?php
-require_once "config/database.php";
+require_once __DIR__ . "/config/database.php";
 
-class CategoryAdmin extends Database
+class CategoryAdmin extends AdminDatabase
 {
     public function pdo(): PDO
     {
@@ -21,8 +21,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($action === 'create' || $action === 'update') {
         if ($name === '') {
             $errors['categoryName'] = "Category name is required";
-        } elseif (strlen($name) < 2) {
-            $errors['categoryName'] = "Category name is too short";
+        } elseif (mb_strlen($name) < 2 || mb_strlen($name) > 60) {
+            $errors['categoryName'] = "Use 2 to 60 characters";
         }
     }
 
@@ -88,7 +88,7 @@ $stmt->execute();
 $categories = $stmt->fetchAll();
 $editId = (int) ($_GET['edit'] ?? 0);
 
-require_once "includes/header.php";
+require_once __DIR__ . "/includes/header.php";
 ?>
 
 <div class="flex-1 w-full p-8 bg-gray-100 min-h-screen">
@@ -108,6 +108,7 @@ require_once "includes/header.php";
             <?php endif; ?>
 
             <form method="POST" class="flex flex-col sm:flex-row gap-3">
+<input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                 <input type="hidden" name="action" value="create">
                 <input type="text" name="categoryName" placeholder="New category name"
                     class="flex-1 border rounded-xl px-4 py-3">
@@ -135,6 +136,7 @@ require_once "includes/header.php";
                             <td class="px-6 py-4 font-semibold text-gray-800">
                                 <?php if ($editId === (int) $category['id']): ?>
                                     <form method="POST" class="flex gap-2">
+<input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                         <input type="hidden" name="action" value="update">
                                         <input type="hidden" name="id" value="<?= (int) $category['id'] ?>">
                                         <input type="text" name="categoryName"
@@ -153,16 +155,10 @@ require_once "includes/header.php";
                                     <a href="?edit=<?= (int) $category['id'] ?>"
                                         class="px-3 py-2 rounded-lg border bg-white hover:bg-gray-50">Edit</a>
                                     <form method="POST" onsubmit="return confirm('Delete this category?');">
+<input type="hidden" name="csrf_token" value="<?= htmlspecialchars(Session::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
                                         <input type="hidden" name="action" value="delete">
                                         <input type="hidden" name="id" value="<?= (int) $category['id'] ?>">
-                                        <form method="POST" onsubmit="return confirm('Delete this category?');">
-                                            <input type="hidden" name="action" value="delete">
-                                            <input type="hidden" name="id" value="<?= (int) $category['id'] ?>">
-
-                                            <button class="px-3 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700">
-                                                Delete
-                                            </button>
-                                        </form>
+                                        <button class="px-3 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700">Delete</button>
                                     </form>
                                 </div>
                             </td>
@@ -191,4 +187,4 @@ require_once "includes/header.php";
     </div>
 </div>
 
-<?php require_once "includes/footer.php"; ?>
+<?php require_once __DIR__ . "/includes/footer.php"; ?>

@@ -1,0 +1,42 @@
+CREATE TABLE IF NOT EXISTS users (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL,
+    email VARCHAR(100) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    profile_image VARCHAR(255) NULL,
+    isAdmin TINYINT(1) NOT NULL DEFAULT 0,
+    isActive TINYINT(1) NOT NULL DEFAULT 1,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS category (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    categoryName VARCHAR(60) NOT NULL UNIQUE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS images (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    filename VARCHAR(255) NOT NULL,
+    sha256 CHAR(64) NOT NULL UNIQUE,
+    image_count INT UNSIGNED NOT NULL DEFAULT 0
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS reports (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
+    category_id INT NOT NULL,
+    report_type ENUM('lost','found') NOT NULL,
+    status ENUM('pending','approved','rejected','claimed') NOT NULL DEFAULT 'pending',
+    title VARCHAR(255) NOT NULL,
+    description TEXT NOT NULL,
+    lost_found_date DATE NOT NULL,
+    location VARCHAR(255) NOT NULL,
+    contact VARCHAR(255) NOT NULL,
+    image_id INT NULL,
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    INDEX (status, created_at),
+    FOREIGN KEY (user_id) REFERENCES users(id),
+    FOREIGN KEY (category_id) REFERENCES category(id),
+    FOREIGN KEY (image_id) REFERENCES images(id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -1,13 +1,14 @@
 <?php
-require_once "class/reports.php";
+require_once __DIR__ . "/class/reports.php";
 
-$reports = new Report();
+$reports = new AdminReport();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['changeReportStatus'])) {
     $id = (int)$_POST['id'];
     $status = $_POST['status'];
     $success = $reports->updateStatus($id, $status);
 
+    header('Content-Type: application/json');
     echo json_encode(['success' => $success]);
     exit;
 }
@@ -15,9 +16,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['changeReportStatus'])
 $limit = 10;
 $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
 $reportsList = $reports->fetchReports(limit: $limit, page: $page, status: 'approved');
+$page = $reportsList['pagination']['page'];
 $startNumber = ($page - 1) * $limit;
 
-require_once "includes/header.php";
+require_once __DIR__ . "/includes/header.php";
 ?>
 <div id="statusMessage" class="hidden mb-4 px-4 py-2 rounded"></div>
 <div class="bg-white shadow rounded-l overflow-hidden w-full mx-10 my-12">
@@ -87,9 +89,20 @@ require_once "includes/header.php";
         select.addEventListener('change', function() {
             updateStatus(this, {
                 action: 'changeReportStatus',
-                removeOnSuccess: this.value === 'claimed'
+                removeOnSuccess: this.value === 'claimed',
+                errorMessage: this.value === 'claimed'
+                    ? 'The item could not be marked claimed. Check that the database status field includes "claimed".'
+                    : 'The item status could not be updated.',
+                onFailure: () => {
+                    select.value = 'approved';
+                },
+                onSuccess: () => {
+                    if (select.value === 'claimed') {
+                        window.location.href = 'claim.php?updated=1';
+                    }
+                }
             });
         });
     });
 </script>
-<?php require_once "includes/footer.php"; ?>
+<?php require_once __DIR__ . "/includes/footer.php"; ?>

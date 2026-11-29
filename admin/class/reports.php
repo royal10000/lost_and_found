@@ -1,12 +1,12 @@
-<?php require_once("config/database.php");
-require_once("includes/utils.php");
-class Report extends Database
+<?php require_once __DIR__ . '/../config/database.php';
+require_once __DIR__ . '/../includes/utils.php';
+class AdminReport extends AdminDatabase
 {
     public function findReport(int $id): ?array
     {
         $stmt = $this->conn->prepare("
             SELECT
-                reports.*,
+                reports.*, images.filename AS image,
                 users.id AS user_id,
                 users.username,
                 users.email,
@@ -16,6 +16,7 @@ class Report extends Database
                 users.created_at AS user_created_at,
                 category.categoryName
             FROM reports
+            LEFT JOIN images ON reports.image_id = images.id
             LEFT JOIN users
                 ON reports.user_id = users.id
             LEFT JOIN category
@@ -31,12 +32,15 @@ class Report extends Database
 
     public function RecentReports(int $limit = 5)
     {
+        $limit = max(1, min(100, $limit));
         $sql = "
-            SELECT reports.*, users.username,category.categoryName
+            SELECT reports.*, images.filename AS image, users.username,category.categoryName
             FROM reports
+            LEFT JOIN images ON reports.image_id = images.id
             LEFT JOIN users
                 ON reports.user_id = users.id
             LEFT JOIN category on reports.category_id=category.id
+            WHERE reports.created_at >= DATE_SUB(NOW(), INTERVAL 3 DAY)
             ORDER BY reports.created_at DESC
             LIMIT $limit
         ";
@@ -49,13 +53,19 @@ class Report extends Database
     string $status = "",
     string $type = ""
 ) {
+    $limit = max(1, min(100, $limit));
     $conditions = [];
     $params = [];
 
     // Build WHERE conditions dynamically
     if (!empty($status)) {
-        $conditions[] = "reports.status = :status";
-        $params[':status'] = $status;
+        if ($status === 'claimed') {
+            // Older databases may store this state as `claim`.
+            $conditions[] = "reports.status IN ('claimed', 'claim')";
+        } else {
+            $conditions[] = "reports.status = :status";
+            $params[':status'] = $status;
+        }
     }
 
     if (!empty($type)) {
@@ -87,17 +97,19 @@ class Report extends Database
     $totalRecords = $countStmt->fetch(PDO::FETCH_ASSOC)['total'];
 
     // Pagination calculations
-    $totalPages = ceil($totalRecords / $limit);
+    $totalPages = max(1, (int) ceil($totalRecords / $limit));
+    $page = max(1, min($page, $totalPages));
 
     $offset = ($page - 1) * $limit;
 
     // Main query
     $sql = "
         SELECT
-            reports.*,
+            reports.*, images.filename AS image,
             users.username,
             category.categoryName
         FROM reports
+        LEFT JOIN images ON reports.image_id = images.id
         LEFT JOIN users
             ON reports.user_id = users.id
         LEFT JOIN category
@@ -148,6 +160,7 @@ class Report extends Database
             return false;
         }
 
+        $currentState = $current === 'claim' ? 'claimed' : $current;
         $allowedTransitions = [
             'pending' => ['approved', 'rejected'],
             'approved' => ['claimed'],
@@ -155,18 +168,38 @@ class Report extends Database
             'claimed' => []
         ];
 
-        if ($current === $status) {
+        if ($currentState === $status) {
             return true;
         }
 
-        if (!in_array($status, $allowedTransitions[$current] ?? [], true)) {
+        if (!in_array($status, $allowedTransitions[$currentState] ?? [], true)) {
             return false;
         }
 
+        $storedTarget = $status;
+        if ($status === 'claimed') {
+            $enumQuery = $this->conn->prepare("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'reports' AND COLUMN_NAME = 'status'");
+            $enumQuery->execute();
+            $columnType = (string) $enumQuery->fetchColumn();
+            if (preg_match("/'claim'/i", $columnType) && !preg_match("/'claimed'/i", $columnType)) {
+                $storedTarget = 'claim';
+            }
+        }
+
         $stmt = $this->conn->prepare(
-            "UPDATE reports SET status = ? WHERE id = ?"
+            "UPDATE reports SET status = ? WHERE id = ? AND status = ?"
         );
 
-        return $stmt->execute([$status, $id]);
+        $stmt->execute([$storedTarget, $id, $current]);
+        if ($stmt->rowCount() !== 1) {
+            return false;
+        }
+
+        // Some MySQL configurations coerce an unsupported ENUM value instead
+        // of throwing. Confirm the requested state was actually stored.
+        $savedStatus = $this->conn->prepare('SELECT status FROM reports WHERE id = ? LIMIT 1');
+        $savedStatus->execute([$id]);
+        $savedState = $savedStatus->fetchColumn();
+        return ($savedState === 'claim' ? 'claimed' : $savedState) === $status;
     }
 }

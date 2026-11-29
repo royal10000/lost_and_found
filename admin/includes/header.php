@@ -1,5 +1,14 @@
 <?php
+require_once __DIR__ . '/../config/database.php';
 $currentPage = basename($_SERVER['PHP_SELF']);
+$adminUser = $_SESSION['user'] ?? [];
+$adminName = (string) ($adminUser['username'] ?? 'Administrator');
+$adminEmail = (string) ($adminUser['email'] ?? '');
+$adminImageFilename = basename((string) ($adminUser['profile_image'] ?? ''));
+$adminImagePath = __DIR__ . '/../../public/uploads/profiles/' . $adminImageFilename;
+$adminImageUrl = $adminImageFilename !== '' && is_file($adminImagePath)
+    ? '../public/uploads/profiles/' . rawurlencode($adminImageFilename) . '?v=' . filemtime($adminImagePath)
+    : '../public/assets/img/default-avatar.svg';
 
 function adminNavClass(string $page, string $currentPage): string
 {
@@ -15,6 +24,7 @@ function adminNavClass(string $page, string $currentPage): string
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="<?= htmlspecialchars(Session::csrfToken(), ENT_QUOTES, 'UTF-8') ?>">
     <title>Lost & Found Admin Dashboard</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="includes/assets/script.js" defer></script>
@@ -63,7 +73,7 @@ function adminNavClass(string $page, string $currentPage): string
                     Claimed Items
                 </a>
 
-                <a href="../index.php" class="block px-6 py-3 hover:bg-gray-800 border-l-4 border-transparent text-gray-300 transition">
+                <a href="../public/index.php" class="block px-6 py-3 hover:bg-gray-800 border-l-4 border-transparent text-gray-300 transition">
                     View Website
                 </a>
 
@@ -72,17 +82,18 @@ function adminNavClass(string $page, string $currentPage): string
             <!-- Sidebar Footer -->
             <div class="border-t border-gray-700 p-4">
 
-                <div class="mb-4">
-                    <p class="font-semibold">
-                        Admin
-                    </p>
+            <a href="../public/profile.php" class="mb-4 flex items-center gap-3 rounded-xl p-2 hover:bg-gray-800 transition">
+                <img src="<?= htmlspecialchars($adminImageUrl, ENT_QUOTES, 'UTF-8') ?>"
+                     alt="Profile image for <?= htmlspecialchars($adminName, ENT_QUOTES, 'UTF-8') ?>"
+                     class="h-11 w-11 shrink-0 rounded-full border border-gray-600 bg-gray-800 object-cover">
+                <span class="min-w-0">
+                    <span class="block truncate font-semibold"><?= htmlspecialchars($adminName, ENT_QUOTES, 'UTF-8') ?></span>
+                    <span class="block truncate text-sm text-gray-400"><?= htmlspecialchars($adminEmail, ENT_QUOTES, 'UTF-8') ?></span>
+                </span>
+                <span class="ml-auto text-xs text-gray-400">Profile</span>
+            </a>
 
-                    <p class="text-sm text-gray-400">
-                        <?= $_SESSION['user']['email']?>
-                    </p>
-                </div>
-
-                <a href="../logout.php" class="block text-center bg-red-500 hover:bg-red-600 py-2 rounded-lg">
+                <a href="../public/logout.php" class="block text-center bg-red-500 hover:bg-red-600 py-2 rounded-lg">
                     Logout
                 </a>
 

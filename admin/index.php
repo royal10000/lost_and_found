@@ -1,11 +1,11 @@
 <?php
-define("UPLOADS", "../uploads");
-require_once "class/Dashboard.php";
-require_once "class/Reports.php";
+define("UPLOADS", "../public/uploads/images");
+require_once __DIR__ . "/class/dashboard.php";
+require_once __DIR__ . "/class/reports.php";
 try {
     //code...
     $dashboard = new Dashboard();
-    $report = new Report();
+    $report = new AdminReport();
     $result = $dashboard->totalUser();
     $pendingCount = $dashboard->pendingReport();
     $approvedCount = $dashboard->approvedReport();
@@ -16,7 +16,7 @@ try {
     //throw $th;
     echo $th->getMessage();
 }
-require_once "includes/header.php";
+require_once __DIR__ . "/includes/header.php";
 
 ?>
 <!-- Content Area -->
@@ -33,16 +33,22 @@ require_once "includes/header.php";
                 </h2>
 
                 <p class="text-sm text-gray-500">
-                    Welcome back, Administrator
+                    Welcome back, <?= htmlspecialchars($adminName, ENT_QUOTES, 'UTF-8') ?>
                 </p>
             </div>
 
             <div class="flex items-center gap-4">
 
-                <input type="text" placeholder="Search..."
-                    class="border rounded-lg px-4 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
-
-                <img src="https://via.placeholder.com/40" class="rounded-full" alt="Admin">
+                <a href="reports.php" class="font-semibold text-blue-600 hover:text-blue-800">Review pending reports</a>
+                <a href="../public/profile.php" class="flex items-center gap-3 rounded-2xl border border-gray-200 bg-gray-50 py-2 pl-2 pr-4 hover:bg-gray-100 transition">
+                    <img src="<?= htmlspecialchars($adminImageUrl, ENT_QUOTES, 'UTF-8') ?>"
+                         class="h-11 w-11 rounded-full border border-gray-200 bg-white object-cover"
+                         alt="Profile image for <?= htmlspecialchars($adminName, ENT_QUOTES, 'UTF-8') ?>">
+                    <span class="text-left leading-tight">
+                        <span class="block font-semibold text-gray-900"><?= htmlspecialchars($adminName, ENT_QUOTES, 'UTF-8') ?></span>
+                        <span class="block text-xs text-gray-500">Administrator</span>
+                    </span>
+                </a>
 
             </div>
 
@@ -117,7 +123,7 @@ require_once "includes/header.php";
 
             <div class="p-6 border-b">
                 <h2 class="text-xl font-semibold">
-                    Recent Reports
+                    Recent Reports <span class="ml-2 text-sm font-normal text-gray-500">Last 3 days</span>
                 </h2>
             </div>
 
@@ -141,6 +147,11 @@ require_once "includes/header.php";
 
                     <tbody>
 
+                        <?php if (!$recentReports): ?>
+                            <tr class="border-t">
+                                <td colspan="7" class="p-8 text-center text-gray-500">No reports were submitted in the last 3 days.</td>
+                            </tr>
+                        <?php else: ?>
                         <?php foreach ($recentReports as $key => $row): ?>
 
                             <tr class="border-t hover:bg-gray-50">
@@ -150,12 +161,10 @@ require_once "includes/header.php";
                                 </td>
 
                                 <td>
-                                    <?= strlen($row['title']) > 20
-                                        ? substr($row['title'], 0, 20) . '...'
-                                        : $row['title']; ?>
+                                    <?= htmlspecialchars(mb_strimwidth($row['title'], 0, 23, '...'), ENT_QUOTES, 'UTF-8') ?>
                                 </td>
                                 <td class="p-4">
-                                    <img src="<?= UPLOADS . '/' . htmlspecialchars($row['image']); ?>"
+                                    <img src="<?= !empty($row['image']) ? UPLOADS . '/' . rawurlencode(basename($row['image'])) : '../public/assets/img/no-image.svg' ?>"
                                         alt="<?= htmlspecialchars($row['title']); ?>"
                                         class="w-16 h-16 object-cover rounded-lg">
                                 </td>
@@ -209,6 +218,7 @@ require_once "includes/header.php";
                             </tr>
 
                         <?php endforeach; ?>
+                        <?php endif; ?>
 
                     </tbody>
 
@@ -220,4 +230,4 @@ require_once "includes/header.php";
 </div>
 </main>
 
-<?php require_once "includes/footer.php" ?>
+<?php require_once __DIR__ . "/includes/footer.php" ?>

@@ -1,18 +1,25 @@
 <?php
-require_once "class/reports.php";
+require_once __DIR__ . "/class/reports.php";
 
-$reports = new Report();
+$reports = new AdminReport();
 $limit = 10;
 $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
 $reportsList = $reports->fetchReports(limit: $limit, page: $page, status: 'claimed');
+$page = $reportsList['pagination']['page'];
 $startNumber = ($page - 1) * $limit;
 
-require_once "includes/header.php";
+require_once __DIR__ . "/includes/header.php";
 ?>
 <div class="bg-white shadow rounded-l overflow-hidden w-full mx-10 my-12">
     <div class="p-4 border-b">
         <h2 class="text-xl font-semibold">Claimed Items</h2>
     </div>
+
+    <?php if (($_GET['updated'] ?? '') === '1'): ?>
+        <p role="status" class="mx-4 mt-4 rounded-lg bg-green-100 px-4 py-3 text-green-800">
+            Item marked as claimed. It is listed below.
+        </p>
+    <?php endif; ?>
 
     <table class="w-full text-left">
         <thead class="bg-gray-100">
@@ -31,6 +38,13 @@ require_once "includes/header.php";
         </thead>
 
         <tbody>
+            <?php if (!$reportsList['reports']): ?>
+                <tr>
+                    <td colspan="9" class="px-4 py-12 text-center text-gray-500">
+                        No claimed items yet. Mark an approved item as claimed and it will appear here.
+                    </td>
+                </tr>
+            <?php else: ?>
             <?php foreach ($reportsList['reports'] as $index => $report): ?>
                 <tr class="border-b hover:bg-gray-50">
                     <td class="px-4 py-3"><?= $startNumber + $index + 1 ?></td>
@@ -52,6 +66,7 @@ require_once "includes/header.php";
                     </td>
                 </tr>
             <?php endforeach; ?>
+            <?php endif; ?>
         </tbody>
     </table>
     <?php if ($reportsList['pagination']['totalPages'] > 1): ?>
@@ -68,4 +83,4 @@ require_once "includes/header.php";
         </div>
     <?php endif; ?>
 </div>
-<?php require_once "includes/footer.php"; ?>
+<?php require_once __DIR__ . "/includes/footer.php"; ?>

@@ -1,0 +1,13 @@
+Options -Indexes
+RewriteEngine On
+
+# Keep application code, database files, tests, and hidden repository files private.
+RewriteRule ^(?:\.git|\.github|\.env|configs|class|includes|layouts|database|tests)(?:/|$) - [F,NC,L]
+RewriteRule (^|/)\.(?!well-known(?:/|$)) - [F,NC,L]
+
+# Admin and public files are already in their intended physical directories.
+RewriteRule ^admin(?:/|$) - [L]
+RewriteRule ^public(?:/|$) - [L]
+
+# Serve public/ as the website root while keeping application code outside that URL path.
+RewriteRule ^(.*)$ public/$1 [L]

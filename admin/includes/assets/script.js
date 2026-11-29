@@ -11,11 +11,13 @@ async function updateStatus(element, options = {}) {
       },
       body: new URLSearchParams({
         changeReportStatus: 1,
+        csrf_token: document.querySelector('meta[name="csrf-token"]').content,
         id: id,
         status: status,
       }),
     });
 
+    if (!response.ok) throw new Error('Request failed');
     const result = await response.json();
 
     if (result.success) {
@@ -27,9 +29,13 @@ async function updateStatus(element, options = {}) {
         options.onSuccess(result, row);
       }
     } else {
+      if (options.onFailure) {
+        options.onFailure(result, row);
+      }
       alert(options.errorMessage || "Update failed");
     }
   } catch (error) {
-    console.error(error);
+    alert('Could not update the report. Refresh the page and try again.');
+    window.location.reload();
   }
 }

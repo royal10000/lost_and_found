@@ -1,7 +1,7 @@
 <?php
-require_once "class/reports.php";
+require_once __DIR__ . "/class/reports.php";
 
-$reports = new Report();
+$reports = new AdminReport();
 
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['changeReportStatus'])) {
@@ -11,6 +11,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['changeReportStatus'])
 
     $success = $reports->updateStatus($id, $status);
 
+    header('Content-Type: application/json');
     echo json_encode([
         'success' => $success
     ]);
@@ -23,9 +24,10 @@ $limit = 10;
 $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
 
 $reportsList = $reports->fetchReports(limit: $limit, page: $page, status: 'pending');
+$page = $reportsList['pagination']['page'];
 $startNumber = ($page - 1) * $limit;
 // print_r($reportsList)
-require_once "includes/header.php";
+require_once __DIR__ . "/includes/header.php";
 
 ?>
 <div id="statusMessage" class="hidden mb-4 px-4 py-2 rounded"></div>
@@ -54,9 +56,9 @@ require_once "includes/header.php";
             <?php foreach ($reportsList['reports'] as $index => $report): ?>
                 <?php
                 $image = trim((string)$report['image']);
-                $imageSrc = $image !== '' && is_file(__DIR__ . '/../uploads/' . basename($image))
-                    ? '../uploads/' . rawurlencode(basename($image))
-                    : '../assets/img/no-image.svg';
+                $imageSrc = $image !== '' && is_file(__DIR__ . '/../public/uploads/images/' . basename($image))
+                    ? '../public/uploads/images/' . rawurlencode(basename($image))
+                    : '../public/assets/img/no-image.svg';
                 ?>
                 <tr class="report-row border-b hover:bg-gray-50">
                     <td class="px-4 py-3">
@@ -184,4 +186,4 @@ require_once "includes/header.php";
 
     });
 </script>
-<?php require_once "includes/footer.php"; ?>
+<?php require_once __DIR__ . "/includes/footer.php"; ?>

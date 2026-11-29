@@ -1,13 +1,14 @@
 <?php
-require_once "class/reports.php";
+require_once __DIR__ . "/class/reports.php";
 
-$reports = new Report();
+$reports = new AdminReport();
 $limit = 10;
 $page = isset($_GET['page']) ? (int)$_GET['page'] : 1;
 $reportsList = $reports->fetchReports(limit: $limit, page: $page, status: 'rejected');
+$page = $reportsList['pagination']['page'];
 $startNumber = ($page - 1) * $limit;
 
-require_once "includes/header.php";
+require_once __DIR__ . "/includes/header.php";
 ?>
 <div class="bg-white shadow rounded-l overflow-hidden w-full mx-10 my-12">
     <div class="p-4 border-b">
@@ -67,4 +68,4 @@ require_once "includes/header.php";
         </div>
     <?php endif; ?>
 </div>
-<?php require_once "includes/footer.php"; ?>
+<?php require_once __DIR__ . "/includes/footer.php"; ?>

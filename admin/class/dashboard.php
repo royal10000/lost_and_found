@@ -1,8 +1,8 @@
 <?php
 
-require_once("config/database.php");
+require_once __DIR__ . '/../config/database.php';
 
-class Dashboard extends Database
+class Dashboard extends AdminDatabase
 {
     public function totalUser()
     {
@@ -62,7 +62,7 @@ class Dashboard extends Database
     {
         $sql = "SELECT COUNT(*) AS claimed
                 FROM reports
-                WHERE status = 'claimed'";
+                WHERE status IN ('claimed', 'claim')";
 
         return $this->conn->query($sql)->fetch();
     }
