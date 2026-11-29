@@ -22,11 +22,13 @@ PHP 8.0+ and MySQL/MariaDB are required, with PDO MySQL, fileinfo and mbstring e
    or serve this project through XAMPP Apache. Open `/public/index.php`; the project
    root redirects there. Serve the project root so both `/public` and `/admin`
    routes are available. PHP's built-in server is for local development only.
-5. Sign up normally. To bootstrap the first administrator, promote the intended
-   account in your local database:
+5. Sign up normally. The first account becomes an administrator. If an existing
+   database has users but no administrator, the next account to sign up becomes
+   administrator. An administrator cannot change their own role or deactivate
+   their own account. For an existing database where you need to promote a
+   specific account manually, run:
    `UPDATE users SET isAdmin = 1 WHERE email = 'your-admin-email';`
-   No default admin credentials are embedded in the application. Log in and use
-   the Admin dashboard link.
+   Log in again and use the Admin dashboard link.
 
 ## Functional flow
 

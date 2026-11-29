@@ -7,27 +7,45 @@ class User extends CRUD
 {
     public function signUp($username, $email, $password)
     {
-        // Check if email already exists
-        $user = $this->query(
-            "SELECT id FROM users WHERE email = ?",
-            [$email],
-            true
-        );
-        if ($user) { 
-            throw new Exception("User already exists");
+        // Serialize registrations and admin role changes so concurrent signups
+        // cannot both miss the absence of an administrator.
+        $lockName = 'lost_found_admin_role';
+        $lock = $this->conn->prepare('SELECT GET_LOCK(?, 10)');
+        $lock->execute([$lockName]);
+        if ((int) $lock->fetchColumn() !== 1) {
+            throw new RuntimeException('Could not secure the account role. Please try again.');
         }
-        $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
 
-        // Insert new user
-        $this->insert(
-            "users",
-            [
-                "username" => $username,
-                "email" => $email,
-                "password" => $hashedPassword
-            ]
-        );
-        return true;
+        try {
+            $this->conn->beginTransaction();
+            try {
+                $user = $this->query('SELECT id FROM users WHERE email = ? LIMIT 1', [$email], true);
+                if ($user) {
+                    throw new Exception('User already exists');
+                }
+
+                $hasUsers = (bool) $this->query('SELECT 1 FROM users LIMIT 1', [], true);
+                $hasAdmins = (bool) $this->query('SELECT 1 FROM users WHERE isAdmin = 1 LIMIT 1', [], true);
+                $hashedPassword = password_hash($password, PASSWORD_DEFAULT);
+
+                $this->insert('users', [
+                    'username' => $username,
+                    'email' => $email,
+                    'password' => $hashedPassword,
+                    'isAdmin' => (!$hasUsers || !$hasAdmins) ? 1 : 0,
+                ]);
+                $this->conn->commit();
+                return true;
+            } catch (Throwable $exception) {
+                if ($this->conn->inTransaction()) {
+                    $this->conn->rollBack();
+                }
+                throw $exception;
+            }
+        } finally {
+            $release = $this->conn->prepare('SELECT RELEASE_LOCK(?)');
+            $release->execute([$lockName]);
+        }
     }
     public function logIn($email, $password)
     {

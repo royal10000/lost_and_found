@@ -60,12 +60,28 @@ class AdminUser extends AdminDatabase
             return false;
         }
 
-        $sql = "UPDATE users SET $column = ? WHERE id = ?";
+        $lockName = 'lost_found_admin_role';
+        $locked = false;
+        try {
+            if ($column === 'isAdmin') {
+                $lock = $this->conn->prepare('SELECT GET_LOCK(?, 10)');
+                $lock->execute([$lockName]);
+                $locked = (int) $lock->fetchColumn() === 1;
+                if (!$locked) {
+                    return false;
+                }
+            }
 
-        $stmt = $this->conn->prepare($sql);
-        $stmt->bindValue(1, (int) $value, PDO::PARAM_INT);
-        $stmt->bindValue(2, $id, PDO::PARAM_INT);
-        return $stmt->execute();
+            $stmt = $this->conn->prepare("UPDATE users SET $column = ? WHERE id = ?");
+            $stmt->bindValue(1, (int) $value, PDO::PARAM_INT);
+            $stmt->bindValue(2, $id, PDO::PARAM_INT);
+            return $stmt->execute();
+        } finally {
+            if ($locked) {
+                $release = $this->conn->prepare('SELECT RELEASE_LOCK(?)');
+                $release->execute([$lockName]);
+            }
+        }
     }
 
 
