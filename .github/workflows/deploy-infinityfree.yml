@@ -1,0 +1,76 @@
+name: Deploy to InfinityFree
+
+on:
+  push:
+    branches:
+      - oop
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infinityfree-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    # Enable this repository variable after adding the FTP and database secrets.
+    if: ${{ vars.INFINITYFREE_DEPLOY_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Create production database settings
+        env:
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: ${{ secrets.DB_PORT }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+        run: |
+          python3 - <<'PY'
+          import base64
+          import os
+          from pathlib import Path
+
+          keys = {
+              'host': 'DB_HOST',
+              'port': 'DB_PORT',
+              'dbname': 'DB_NAME',
+              'username': 'DB_USER',
+              'password': 'DB_PASSWORD',
+          }
+          values = {name: os.environ.get(env_name, '') for name, env_name in keys.items()}
+          missing = [keys[name] for name, value in values.items() if not value]
+          if missing:
+              raise SystemExit('Missing GitHub Actions secrets: ' + ', '.join(missing))
+
+          lines = ['<?php', 'return [']
+          for name, value in values.items():
+              encoded = base64.b64encode(value.encode()).decode()
+              lines.append(f"    '{name}' => base64_decode('{encoded}'),")
+          lines += ['];', '']
+          Path('configs/Database.production.php').write_text('\n'.join(lines), encoding='utf-8')
+          PY
+
+      - name: Upload site over explicit FTPS
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ftps
+          port: 21
+          server-dir: /htdocs/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.github/**
+            **/node_modules/**
+            **/tests/**
+            **/database/migrations/**
+            **/public/uploads/**
+            **/CCTV1.jpg
+            **/chapter+11.pdf
