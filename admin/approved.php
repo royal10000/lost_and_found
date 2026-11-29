@@ -89,7 +89,18 @@ require_once __DIR__ . "/includes/header.php";
         select.addEventListener('change', function() {
             updateStatus(this, {
                 action: 'changeReportStatus',
-                removeOnSuccess: this.value === 'claimed'
+                removeOnSuccess: this.value === 'claimed',
+                errorMessage: this.value === 'claimed'
+                    ? 'The item could not be marked claimed. Check that the database status field includes "claimed".'
+                    : 'The item status could not be updated.',
+                onFailure: () => {
+                    select.value = 'approved';
+                },
+                onSuccess: () => {
+                    if (select.value === 'claimed') {
+                        window.location.href = 'claim.php?updated=1';
+                    }
+                }
             });
         });
     });

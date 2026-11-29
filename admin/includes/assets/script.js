@@ -29,6 +29,9 @@ async function updateStatus(element, options = {}) {
         options.onSuccess(result, row);
       }
     } else {
+      if (options.onFailure) {
+        options.onFailure(result, row);
+      }
       alert(options.errorMessage || "Update failed");
     }
   } catch (error) {

@@ -15,6 +15,12 @@ require_once __DIR__ . "/includes/header.php";
         <h2 class="text-xl font-semibold">Claimed Items</h2>
     </div>
 
+    <?php if (($_GET['updated'] ?? '') === '1'): ?>
+        <p role="status" class="mx-4 mt-4 rounded-lg bg-green-100 px-4 py-3 text-green-800">
+            Item marked as claimed. It is listed below.
+        </p>
+    <?php endif; ?>
+
     <table class="w-full text-left">
         <thead class="bg-gray-100">
             <tr>
@@ -32,6 +38,13 @@ require_once __DIR__ . "/includes/header.php";
         </thead>
 
         <tbody>
+            <?php if (!$reportsList['reports']): ?>
+                <tr>
+                    <td colspan="9" class="px-4 py-12 text-center text-gray-500">
+                        No claimed items yet. Mark an approved item as claimed and it will appear here.
+                    </td>
+                </tr>
+            <?php else: ?>
             <?php foreach ($reportsList['reports'] as $index => $report): ?>
                 <tr class="border-b hover:bg-gray-50">
                     <td class="px-4 py-3"><?= $startNumber + $index + 1 ?></td>
@@ -53,6 +66,7 @@ require_once __DIR__ . "/includes/header.php";
                     </td>
                 </tr>
             <?php endforeach; ?>
+            <?php endif; ?>
         </tbody>
     </table>
     <?php if ($reportsList['pagination']['totalPages'] > 1): ?>

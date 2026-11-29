@@ -174,6 +174,14 @@ class AdminReport extends AdminDatabase
         );
 
         $stmt->execute([$status, $id, $current]);
-        return $stmt->rowCount() === 1;
+        if ($stmt->rowCount() !== 1) {
+            return false;
+        }
+
+        // Some MySQL configurations coerce an unsupported ENUM value instead
+        // of throwing. Confirm the requested state was actually stored.
+        $savedStatus = $this->conn->prepare('SELECT status FROM reports WHERE id = ? LIMIT 1');
+        $savedStatus->execute([$id]);
+        return $savedStatus->fetchColumn() === $status;
     }
 }
