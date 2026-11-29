@@ -43,7 +43,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $sessionProfileImage = $_SESSION['user']['profile_image'] ?? '';
 $profileFilename = basename((string) ($sessionProfileImage !== '' ? $sessionProfileImage : ($user['profile_image'] ?? '')));
 $profilePath = __DIR__ . '/uploads/profiles/' . $profileFilename;
-$profileImage = $profileFilename !== '' && is_file($profilePath)
+$profileImageUrl = $profileFilename !== '' && is_file($profilePath)
     ? 'uploads/profiles/' . rawurlencode($profileFilename) . '?v=' . filemtime($profilePath)
     : 'assets/img/default-avatar.svg';
 
@@ -51,13 +51,8 @@ $labels = [
     'id' => 'Account ID',
     'username' => 'Username',
     'email' => 'Email address',
-    'isAdmin' => 'Administrator',
-    'is_admin' => 'Administrator',
-    'isActive' => 'Account active',
-    'is_active' => 'Account active',
-    'created_at' => 'Joined',
-    'updated_at' => 'Last updated',
 ];
+$visibleAccountFields = ['id', 'username', 'email'];
 
 require_once __DIR__ . '/../layouts/header.php';
 ?>
@@ -65,7 +60,7 @@ require_once __DIR__ . '/../layouts/header.php';
 <main class="min-h-screen bg-gray-50 py-12 sm:py-16">
     <div class="mx-auto max-w-5xl px-4 sm:px-6">
         <div class="mb-8 flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-            <img id="profileHeaderPreview" src="<?= htmlspecialchars($profileImage, ENT_QUOTES, 'UTF-8') ?>"
+            <img id="profileHeaderPreview" src="<?= htmlspecialchars($profileImageUrl, ENT_QUOTES, 'UTF-8') ?>"
                  alt="Profile image for <?= htmlspecialchars($user['username'] ?? 'user', ENT_QUOTES, 'UTF-8') ?>"
                  onerror="this.onerror=null;this.src='assets/img/default-avatar.svg'"
                  class="h-24 w-24 rounded-full border-4 border-white bg-white object-cover shadow-md sm:h-28 sm:w-28">
@@ -90,7 +85,7 @@ require_once __DIR__ . '/../layouts/header.php';
             <section class="rounded-3xl border border-gray-200 bg-white p-7 shadow-sm sm:p-9">
                 <h2 class="text-xl font-bold text-gray-950">Profile image</h2>
                 <div class="mt-7 flex flex-col items-center text-center">
-                    <img id="profilePreview" src="<?= htmlspecialchars($profileImage, ENT_QUOTES, 'UTF-8') ?>"
+                    <img id="profilePreview" src="<?= htmlspecialchars($profileImageUrl, ENT_QUOTES, 'UTF-8') ?>"
                          alt="Current profile image"
                          onerror="this.onerror=null;this.src='assets/img/default-avatar.svg'"
                          class="h-40 w-40 rounded-2xl border border-gray-200 bg-gray-100 object-cover shadow-sm">
@@ -111,13 +106,10 @@ require_once __DIR__ . '/../layouts/header.php';
                 <dl class="mt-6 divide-y divide-gray-100">
                     <?php foreach ($user as $field => $value): ?>
                         <?php
-                        if ($field === 'profile_image' || preg_match('/password|pass_hash|secret|token|salt/i', $field)) {
+                        if (!in_array($field, $visibleAccountFields, true)) {
                             continue;
                         }
-                        $label = $labels[$field] ?? ucwords(str_replace(['_', '-'], ' ', (string) preg_replace('/([a-z])([A-Z])/', '$1 $2', $field)));
-                        if (in_array($field, ['isAdmin', 'is_admin', 'isActive', 'is_active'], true)) {
-                            $value = $value ? 'Yes' : 'No';
-                        }
+                        $label = $labels[$field];
                         ?>
                         <div class="grid gap-1 py-4 sm:grid-cols-[9rem_1fr] sm:gap-4">
                             <dt class="text-sm font-medium text-gray-500"><?= htmlspecialchars($label, ENT_QUOTES, 'UTF-8') ?></dt>
