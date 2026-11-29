@@ -33,15 +33,22 @@ require_once __DIR__ . "/includes/header.php";
                 </h2>
 
                 <p class="text-sm text-gray-500">
-                    Welcome back, Administrator
+                    Welcome back, <?= htmlspecialchars($adminName, ENT_QUOTES, 'UTF-8') ?>
                 </p>
             </div>
 
             <div class="flex items-center gap-4">
 
-                <a href="reports.php" class="font-semibold text-blue-600">Review pending reports</a>
-
-                <img src="../public/assets/img/default-avatar.svg" class="rounded-full" alt="Admin">
+                <a href="reports.php" class="font-semibold text-blue-600 hover:text-blue-800">Review pending reports</a>
+                <a href="../public/profile.php" class="flex items-center gap-3 rounded-2xl border border-gray-200 bg-gray-50 py-2 pl-2 pr-4 hover:bg-gray-100 transition">
+                    <img src="<?= htmlspecialchars($adminImageUrl, ENT_QUOTES, 'UTF-8') ?>"
+                         class="h-11 w-11 rounded-full border border-gray-200 bg-white object-cover"
+                         alt="Profile image for <?= htmlspecialchars($adminName, ENT_QUOTES, 'UTF-8') ?>">
+                    <span class="text-left leading-tight">
+                        <span class="block font-semibold text-gray-900"><?= htmlspecialchars($adminName, ENT_QUOTES, 'UTF-8') ?></span>
+                        <span class="block text-xs text-gray-500">Administrator</span>
+                    </span>
+                </a>
 
             </div>
 
@@ -116,7 +123,7 @@ require_once __DIR__ . "/includes/header.php";
 
             <div class="p-6 border-b">
                 <h2 class="text-xl font-semibold">
-                    Recent Reports
+                    Recent Reports <span class="ml-2 text-sm font-normal text-gray-500">Last 3 days</span>
                 </h2>
             </div>
 
@@ -140,6 +147,11 @@ require_once __DIR__ . "/includes/header.php";
 
                     <tbody>
 
+                        <?php if (!$recentReports): ?>
+                            <tr class="border-t">
+                                <td colspan="7" class="p-8 text-center text-gray-500">No reports were submitted in the last 3 days.</td>
+                            </tr>
+                        <?php else: ?>
                         <?php foreach ($recentReports as $key => $row): ?>
 
                             <tr class="border-t hover:bg-gray-50">
@@ -206,6 +218,7 @@ require_once __DIR__ . "/includes/header.php";
                             </tr>
 
                         <?php endforeach; ?>
+                        <?php endif; ?>
 
                     </tbody>
 

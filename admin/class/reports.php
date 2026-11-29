@@ -40,6 +40,7 @@ class AdminReport extends AdminDatabase
             LEFT JOIN users
                 ON reports.user_id = users.id
             LEFT JOIN category on reports.category_id=category.id
+            WHERE reports.created_at >= DATE_SUB(NOW(), INTERVAL 3 DAY)
             ORDER BY reports.created_at DESC
             LIMIT $limit
         ";

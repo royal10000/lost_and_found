@@ -60,10 +60,6 @@ require_once __DIR__ . '/../layouts/header.php';
 <main class="min-h-screen bg-gray-50 py-12 sm:py-16">
     <div class="mx-auto max-w-5xl px-4 sm:px-6">
         <div class="mb-8 flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-            <img id="profileHeaderPreview" src="<?= htmlspecialchars($profileImageUrl, ENT_QUOTES, 'UTF-8') ?>"
-                 alt="Profile image for <?= htmlspecialchars($user['username'] ?? 'user', ENT_QUOTES, 'UTF-8') ?>"
-                 onerror="this.onerror=null;this.src='assets/img/default-avatar.svg'"
-                 class="h-24 w-24 rounded-full border-4 border-white bg-white object-cover shadow-md sm:h-28 sm:w-28">
             <div>
                 <p class="text-xs font-bold uppercase tracking-[3px] text-gray-500 mb-3">Your account</p>
                 <h1 class="text-4xl font-bold text-gray-950">Profile</h1>
@@ -88,7 +84,7 @@ require_once __DIR__ . '/../layouts/header.php';
                     <img id="profilePreview" src="<?= htmlspecialchars($profileImageUrl, ENT_QUOTES, 'UTF-8') ?>"
                          alt="Current profile image"
                          onerror="this.onerror=null;this.src='assets/img/default-avatar.svg'"
-                         class="h-40 w-40 rounded-2xl border border-gray-200 bg-gray-100 object-cover shadow-sm">
+                         class="h-40 w-40 rounded-full border border-gray-200 bg-gray-100 object-cover shadow-sm">
                     <p class="mt-4 text-sm text-gray-500">JPG, PNG, GIF, or WebP · up to 5 MB</p>
                 </div>
 
@@ -128,7 +124,6 @@ require_once __DIR__ . '/../layouts/header.php';
         if (file && file.type.startsWith('image/')) {
             const previewUrl = URL.createObjectURL(file);
             document.getElementById('profilePreview').src = previewUrl;
-            document.getElementById('profileHeaderPreview').src = previewUrl;
         }
     });
 </script>
