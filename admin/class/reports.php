@@ -58,8 +58,13 @@ class AdminReport extends AdminDatabase
 
     // Build WHERE conditions dynamically
     if (!empty($status)) {
-        $conditions[] = "reports.status = :status";
-        $params[':status'] = $status;
+        if ($status === 'claimed') {
+            // Older databases may store this state as `claim`.
+            $conditions[] = "reports.status IN ('claimed', 'claim')";
+        } else {
+            $conditions[] = "reports.status = :status";
+            $params[':status'] = $status;
+        }
     }
 
     if (!empty($type)) {
@@ -154,6 +159,7 @@ class AdminReport extends AdminDatabase
             return false;
         }
 
+        $currentState = $current === 'claim' ? 'claimed' : $current;
         $allowedTransitions = [
             'pending' => ['approved', 'rejected'],
             'approved' => ['claimed'],
@@ -161,19 +167,29 @@ class AdminReport extends AdminDatabase
             'claimed' => []
         ];
 
-        if ($current === $status) {
+        if ($currentState === $status) {
             return true;
         }
 
-        if (!in_array($status, $allowedTransitions[$current] ?? [], true)) {
+        if (!in_array($status, $allowedTransitions[$currentState] ?? [], true)) {
             return false;
+        }
+
+        $storedTarget = $status;
+        if ($status === 'claimed') {
+            $enumQuery = $this->conn->prepare("SELECT COLUMN_TYPE FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'reports' AND COLUMN_NAME = 'status'");
+            $enumQuery->execute();
+            $columnType = (string) $enumQuery->fetchColumn();
+            if (preg_match("/'claim'/i", $columnType) && !preg_match("/'claimed'/i", $columnType)) {
+                $storedTarget = 'claim';
+            }
         }
 
         $stmt = $this->conn->prepare(
             "UPDATE reports SET status = ? WHERE id = ? AND status = ?"
         );
 
-        $stmt->execute([$status, $id, $current]);
+        $stmt->execute([$storedTarget, $id, $current]);
         if ($stmt->rowCount() !== 1) {
             return false;
         }
@@ -182,6 +198,7 @@ class AdminReport extends AdminDatabase
         // of throwing. Confirm the requested state was actually stored.
         $savedStatus = $this->conn->prepare('SELECT status FROM reports WHERE id = ? LIMIT 1');
         $savedStatus->execute([$id]);
-        return $savedStatus->fetchColumn() === $status;
+        $savedState = $savedStatus->fetchColumn();
+        return ($savedState === 'claim' ? 'claimed' : $savedState) === $status;
     }
 }

@@ -29,6 +29,7 @@ if (!$report) {
 }
 
 $image = trim((string) $report['image']);
+$statusLabel = $report['status'] === 'claim' ? 'claimed' : $report['status'];
 $imageSrc = $image !== '' && is_file(__DIR__ . '/../public/uploads/images/' . basename($image))
     ? '../public/uploads/images/' . rawurlencode(basename($image))
     : '../public/assets/img/no-image.svg';
@@ -58,7 +59,7 @@ require_once __DIR__ . "/includes/header.php";
                         <?= htmlspecialchars(ucfirst($report['report_type'])) ?>
                     </span>
                     <span class="px-3 py-1 rounded-full text-sm bg-yellow-100 text-yellow-700">
-                        <?= htmlspecialchars(ucfirst($report['status'])) ?>
+                        <?= htmlspecialchars(ucfirst($statusLabel)) ?>
                     </span>
                 </div>
 
@@ -131,7 +132,7 @@ require_once __DIR__ . "/includes/header.php";
                         <button class="w-full px-5 py-3 rounded-lg bg-blue-600 text-white hover:bg-blue-700">Mark as
                             Claimed</button>
                     </form>
-                <?php elseif ($report['status'] === 'claimed'): ?>
+                <?php elseif (in_array($report['status'], ['claimed', 'claim'], true)): ?>
                     <span class="px-3 py-1 rounded-full bg-gray-100 text-gray-700 text-xs font-semibold">
                         Claimed
                     </span>

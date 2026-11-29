@@ -18,6 +18,7 @@ if (!$item) {
 $imageSrc = !empty($item['image'])
     ? 'uploads/images/' . rawurlencode(basename($item['image']))
     : 'assets/img/no-image.svg';
+$statusLabel = ($item['status'] ?? '') === 'claim' ? 'claimed' : ($item['status'] ?? 'pending');
 require_once __DIR__ . '/../layouts/header.php';
 ?>
 
@@ -39,7 +40,7 @@ require_once __DIR__ . '/../layouts/header.php';
                             <?= htmlspecialchars(ucfirst($item['report_type']), ENT_QUOTES, 'UTF-8') ?> item
                         </span>
                         <span class="rounded-full bg-yellow-100 px-3 py-1 text-sm font-semibold text-yellow-800">
-                            <?= htmlspecialchars(ucfirst($item['status']), ENT_QUOTES, 'UTF-8') ?>
+                            <?= htmlspecialchars(ucfirst($statusLabel), ENT_QUOTES, 'UTF-8') ?>
                         </span>
                     </div>
                     <h1 class="text-3xl sm:text-4xl font-bold tracking-tight text-gray-950 mb-3">

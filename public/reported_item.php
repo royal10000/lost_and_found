@@ -54,6 +54,7 @@ require_once __DIR__ . '/../layouts/header.php';
                         'pending' => 'bg-yellow-100 text-yellow-700',
                         'rejected' => 'bg-red-100 text-red-700',
                         'claimed' => 'bg-blue-100 text-blue-700',
+                        'claim' => 'bg-blue-100 text-blue-700',
                     ];
                     $type = $item['report_type'] ?? 'lost';
                     $typeClass = $type === 'lost' ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600';
@@ -77,7 +78,7 @@ require_once __DIR__ . '/../layouts/header.php';
                                     <?= htmlspecialchars($item['categoryName'] ?? 'Uncategorized', ENT_QUOTES, 'UTF-8') ?>
                                 </span>
                                 <span class="shrink-0 <?= $statusClasses[$status] ?? 'bg-gray-100 text-gray-700' ?> px-3 py-1 rounded-full text-xs font-semibold">
-                                    <?= htmlspecialchars(ucfirst($status), ENT_QUOTES, 'UTF-8') ?>
+                                    <?= htmlspecialchars($status === 'claim' ? 'Claimed' : ucfirst($status), ENT_QUOTES, 'UTF-8') ?>
                                 </span>
                             </div>
                             <h2 class="text-2xl font-bold text-gray-950 leading-tight mb-3 group-hover:text-gray-600 transition">

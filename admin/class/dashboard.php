@@ -62,7 +62,7 @@ class Dashboard extends AdminDatabase
     {
         $sql = "SELECT COUNT(*) AS claimed
                 FROM reports
-                WHERE status = 'claimed'";
+                WHERE status IN ('claimed', 'claim')";
 
         return $this->conn->query($sql)->fetch();
     }
